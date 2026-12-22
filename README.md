@@ -1,4 +1,4 @@
-# 2026 크리스마스마켓 사진·영상 자료함
+# 2026 산위의마을 2-1 산타시티 · 크리스마스마켓
 
 [갤러리](https://dziner.github.io/christmas2026/) · [Google Drive 원본](https://drive.google.com/drive/folders/1RrQFLrb-0FTmhHwxrSFSx6ZfeGxOIjkd)
 

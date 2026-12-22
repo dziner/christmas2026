@@ -70,12 +70,12 @@ function App() {
   const activeFilter=filters.find(f=>f.key===filter)!
   return <TooltipProvider delayDuration={450}>
     <header className="sticky top-0 z-30 border-b border-border/90 bg-background/95 backdrop-blur-md">
-      <div className="mx-auto flex h-[70px] max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-7 lg:px-10">
-        <a href={BASE} aria-label="크리스마스마켓 자료함 홈" className="flex min-w-0 items-center gap-2.5 text-inherit no-underline sm:gap-3.5"><div className="grid size-10 shrink-0 place-items-center rounded-[11px] bg-primary text-white sm:size-11"><TreePine strokeWidth={1.8} size={25}/></div><div className="min-w-0"><h1 className="truncate text-[17px] font-bold tracking-[-.045em] sm:text-[20px]">2026 크리스마스마켓</h1><p className="text-[11px] font-medium tracking-[.015em] text-muted-foreground sm:text-xs">사진 · 영상 자료함</p></div></a>
+      <div className="mx-auto flex min-h-[70px] max-w-[1600px] items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-7 lg:px-10">
+        <a href={BASE} aria-label="2026 산위의마을 2-1 산타시티 · 크리스마스마켓 홈" className="flex min-w-0 items-center gap-2.5 text-inherit no-underline sm:gap-3.5"><div className="grid size-10 shrink-0 place-items-center rounded-[11px] bg-primary text-white sm:size-11"><TreePine strokeWidth={1.8} size={25}/></div><div className="min-w-0"><h1 className="break-keep text-[14px] font-bold leading-tight tracking-[-.035em] sm:text-[19px]">2026 산위의마을 2-1 산타시티 · 크리스마스마켓</h1><p className="mt-0.5 text-[10px] font-medium tracking-[.015em] text-muted-foreground sm:text-xs">사진 · 영상 자료함</p></div></a>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <Menu><MenuTrigger asChild><Button variant="outline" className="hidden sm:inline-flex" aria-label="전체 다운로드"><Download/><span>다운로드</span><ChevronDown className="!size-3.5"/></Button></MenuTrigger><MenuContent><MenuItem onSelect={()=>void beginDownload(items)}><Download/>전체 ZIP 다운로드</MenuItem><MenuItem onSelect={()=>window.open(catalog?.folderUrl||DRIVE_FOLDER,'_blank','noopener,noreferrer')}><ExternalLink/>Google Drive에서 다운로드</MenuItem></MenuContent></Menu>
           <Button variant="outline" size="icon" className="sm:hidden" aria-label="다운로드" onClick={()=>void beginDownload(items)}><Download/></Button>
-          <Button onClick={slideshow} disabled={!visible.length} className="h-10 gap-1.5 px-3 sm:px-4"><Play size={18} fill="currentColor"/><span className="hidden min-[390px]:inline">슬라이드쇼</span><span className="sr-only min-[390px]:hidden">슬라이드쇼</span></Button>
+          <Button onClick={slideshow} disabled={!visible.length} className="h-10 gap-1.5 px-3 sm:px-4"><Play size={18} fill="currentColor"/><span className="hidden min-[640px]:inline">슬라이드쇼</span><span className="sr-only min-[640px]:hidden">슬라이드쇼</span></Button>
         </div>
       </div>
       <div className="border-t border-border/60"><div className="mx-auto flex min-h-[59px] max-w-[1600px] flex-wrap items-center justify-between gap-2 px-4 py-2 sm:px-7 lg:px-10">
