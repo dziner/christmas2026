@@ -6,7 +6,7 @@ import { Tip, TooltipProvider } from './components/ui/tooltip'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from './components/ui/menu'
 import { Gallery, type Density } from './components/Gallery'
 import { Viewer } from './components/Viewer'
-import { BASE, DRIVE_FOLDER, dateKey, downloadOne, type Catalog, type Media } from './lib/media'
+import { BASE, DRIVE_FOLDER, compareCapture, downloadOne, type Catalog, type Media } from './lib/media'
 import { downloadZip, hasFilePicker } from './lib/download'
 import { cn } from './lib/utils'
 
@@ -37,10 +37,10 @@ function App() {
   const items=catalog?.items||EMPTY_ITEMS
   const photoCount=items.filter(i=>i.kind==='photo').length
   const videoCount=items.length-photoCount
-  const visible=useMemo(()=>{const q=query.trim().toLowerCase();const array=items.filter(i=>(filter==='all'||i.kind===filter)&&(!q||i.name.toLowerCase().includes(q)||dateKey(i.takenAt).includes(q)||new Date(i.takenAt).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}).includes(q)));return [...array].sort((a,b)=>sort==='newest'?b.takenAt.localeCompare(a.takenAt)||b.name.localeCompare(a.name):a.takenAt.localeCompare(b.takenAt)||a.name.localeCompare(b.name))},[items,filter,query,sort])
-  const groups=useMemo(()=>{const merged=new Map<string,Media[]>();for(const item of visible){const key=dateKey(item.takenAt);if(!merged.has(key))merged.set(key,[]);merged.get(key)!.push(item)}return [...merged].map(([key,items])=>({key,items}))},[visible])
+  const visible=useMemo(()=>{const q=query.trim().toLowerCase();const array=items.filter(i=>(filter==='all'||i.kind===filter)&&(!q||i.name.toLowerCase().includes(q)||i.captureDate.includes(q)||new Date(i.captureDate).toLocaleDateString('ko-KR',{timeZone:'Asia/Seoul'}).includes(q)));return [...array].sort((a,b)=>compareCapture(a,b,sort))},[items,filter,query,sort])
+  const groups=useMemo(()=>{const merged=new Map<string,Media[]>();for(const item of visible){const key=item.captureDate;if(!merged.has(key))merged.set(key,[]);merged.get(key)!.push(item)}return [...merged].map(([key,items])=>({key,items}))},[visible])
   const selectionActive=selectMode||selected.size>0
-  const selectedItems=items.filter(i=>selected.has(i.id))
+  const selectedItems=items.filter(i=>selected.has(i.id)).sort((a,b)=>compareCapture(a,b,sort))
   const clearSelection=useCallback(()=>{setSelected(new Set());setSelectMode(false);anchor.current=null},[])
   const selectOne=(id:string,event:MouseEvent)=>{setSelectMode(true);setSelected(old=>{const next=new Set(old);if(event.shiftKey&&anchor.current){const a=visible.findIndex(i=>i.id===anchor.current),b=visible.findIndex(i=>i.id===id);if(a>=0&&b>=0)for(const i of visible.slice(Math.min(a,b),Math.max(a,b)+1))next.add(i.id)}else{if(next.has(id))next.delete(id);else next.add(id)}return next});anchor.current=id}
   const selectGroup=(group:Media[])=>{setSelectMode(true);setSelected(old=>{const next=new Set(old);const all=group.every(i=>next.has(i.id));for(const i of group){if(all)next.delete(i.id);else next.add(i.id)}return next})}
@@ -48,7 +48,7 @@ function App() {
   useEffect(()=>{function key(e:KeyboardEvent){if(viewer||!selectionActive||e.target instanceof HTMLInputElement)return;if(e.key==='Escape'){clearSelection()}else if((e.metaKey||e.ctrlKey)&&e.key==='a'){e.preventDefault();setSelected(new Set(visible.map(i=>i.id)))}}window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)},[viewer,selectionActive,visible,clearSelection])
   const openViewer=(id:string,playing=false,source:Media[]=visible)=>{if(!source.length)return;const url=new URL(location.href);url.hash=`media=${id}`;history.pushState(null,'',url);setViewer({id,playing,items:source})}
   const closeViewer=()=>{setViewer(null);const url=new URL(location.href);url.hash='';history.replaceState(null,'',url)}
-  useEffect(()=>{if(!catalog||initialized.current)return;initialized.current=true;const hash=new URLSearchParams(location.hash.slice(1));const id=hash.get('media');if(id&&catalog.items.some(i=>i.id===id))setViewer({id,playing:false,items:[...catalog.items].sort((a,b)=>b.takenAt.localeCompare(a.takenAt))})},[catalog])
+  useEffect(()=>{if(!catalog||initialized.current)return;initialized.current=true;const hash=new URLSearchParams(location.hash.slice(1));const id=hash.get('media');if(id&&catalog.items.some(i=>i.id===id))setViewer({id,playing:false,items:[...catalog.items].sort((a,b)=>compareCapture(a,b,'newest'))})},[catalog])
   useEffect(()=>{const back=()=>{if(!location.hash)setViewer(null)};window.addEventListener('popstate',back);return()=>window.removeEventListener('popstate',back)},[])
   const slideshow=()=>{const source=selectedItems.length?selectedItems:visible;if(source.length)openViewer(source[0].id,true,source)}
   const beginDownload=async(list:Media[])=>{if(!list.length)return;if(list.length===1){downloadOne(list[0]);return}
@@ -71,7 +71,7 @@ function App() {
   return <TooltipProvider delayDuration={450}>
     <header className="sticky top-0 z-30 border-b border-border/90 bg-background/95 backdrop-blur-md">
       <div className="mx-auto flex min-h-[70px] max-w-[1600px] items-center justify-between gap-2 px-4 py-2.5 sm:gap-3 sm:px-7 lg:px-10">
-        <a href={BASE} aria-label="2026 산위의마을 2-1 산타시티 · 크리스마스마켓 홈" className="flex min-w-0 items-center gap-2.5 text-inherit no-underline sm:gap-3.5"><div className="grid size-10 shrink-0 place-items-center rounded-[11px] bg-primary text-white sm:size-11"><TreePine strokeWidth={1.8} size={25}/></div><div className="min-w-0"><h1 className="break-keep text-[14px] font-bold leading-tight tracking-[-.035em] sm:text-[19px]">2026 산위의마을 2-1 산타시티 · 크리스마스마켓</h1><p className="mt-0.5 text-[10px] font-medium tracking-[.015em] text-muted-foreground sm:text-xs">사진 · 영상 자료함</p></div></a>
+        <a href={BASE} aria-label="2026 산위의마을 2-1 산타시티 · 크리스마스마켓 홈" className="flex min-w-0 items-center gap-2.5 text-inherit no-underline sm:gap-3.5"><div className="grid size-10 shrink-0 place-items-center rounded-[11px] bg-[#ad3f39] text-white sm:size-11"><TreePine strokeWidth={1.8} size={25}/></div><div className="min-w-0"><h1 className="break-keep text-[14px] font-bold leading-tight tracking-[-.035em] sm:text-[19px]">2026 산위의마을 2-1 산타시티 · 크리스마스마켓</h1><p className="mt-0.5 text-[10px] font-medium tracking-[.015em] text-muted-foreground sm:text-xs">사진 · 영상 자료함</p></div></a>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2.5">
           <Menu><MenuTrigger asChild><Button variant="outline" className="hidden sm:inline-flex" aria-label="전체 다운로드"><Download/><span>다운로드</span><ChevronDown className="!size-3.5"/></Button></MenuTrigger><MenuContent><MenuItem onSelect={()=>void beginDownload(items)}><Download/>전체 ZIP 다운로드</MenuItem><MenuItem onSelect={()=>window.open(catalog?.folderUrl||DRIVE_FOLDER,'_blank','noopener,noreferrer')}><ExternalLink/>Google Drive에서 다운로드</MenuItem></MenuContent></Menu>
           <Button variant="outline" size="icon" className="sm:hidden" aria-label="다운로드" onClick={()=>void beginDownload(items)}><Download/></Button>

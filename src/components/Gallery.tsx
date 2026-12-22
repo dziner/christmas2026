@@ -43,10 +43,10 @@ function GalleryGroup({group,first,slow,rowHeight,selected,selecting,onOpen,onSe
   const photos=useMemo<AlbumPhoto[]>(()=>group.items.map(item=>({key:item.id,src:thumb(item.id,320),width:Math.max(1,item.width),height:Math.max(1,item.height),item})),[group.items])
   const all=group.items.every(i=>selected.has(i.id))
   const some=group.items.some(i=>selected.has(i.id))
-  return <section aria-label={dateLabel(group.items[0].takenAt)}>
+  return <section aria-label={dateLabel(group.key)}>
     <div className="group mb-3 flex min-h-8 items-center gap-2.5">
-      <button aria-label={`${dateLabel(group.items[0].takenAt)} 자료 ${all?'선택 해제':'모두 선택'}`} aria-pressed={all} onClick={()=>onGroupSelect(group.items)} className={cn('grid size-[21px] shrink-0 place-items-center rounded-full border transition-all',all?'border-primary bg-primary text-white':some?'border-primary bg-secondary text-primary':'border-[#a3ada2] text-transparent hover:border-primary hover:text-primary',!selecting&&!some?'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100':'opacity-100')}><Check size={14} strokeWidth={2.5}/></button>
-      <h2 className="text-[18px] font-semibold tracking-[-.035em] md:text-[19px]">{dateLabel(group.items[0].takenAt)}</h2>
+      <button aria-label={`${dateLabel(group.key)} 자료 ${all?'선택 해제':'모두 선택'}`} aria-pressed={all} onClick={()=>onGroupSelect(group.items)} className={cn('grid size-[21px] shrink-0 place-items-center rounded-full border transition-all',all?'border-primary bg-primary text-white':some?'border-primary bg-secondary text-primary':'border-[#a3ada2] text-transparent hover:border-primary hover:text-primary',!selecting&&!some?'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 max-md:opacity-100':'opacity-100')}><Check size={14} strokeWidth={2.5}/></button>
+      <h2 className="text-[18px] font-semibold tracking-[-.035em] md:text-[19px]">{dateLabel(group.key)}</h2>
       <span className="text-xs tabular-nums text-muted-foreground">{group.items.length}개</span>
     </div>
     <RowsPhotoAlbum photos={photos} spacing={5} targetRowHeight={rowHeight} rowConstraints={{singleRowMaxHeight:340,maxPhotos:8}} render={{photo:(_,{photo,width,height,index})=>{

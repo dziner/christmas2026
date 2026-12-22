@@ -15,7 +15,7 @@ export async function downloadZip(items:Media[],onProgress:(state:{done:number;t
       const item=items[i];onProgress({done:i,total:items.length,name:item.name,fraction:0})
       const response=await fetch(original(item.id),{signal,credentials:'omit'})
       if(!response.ok||!response.body)throw new Error(`${item.name} 다운로드 실패`)
-      await writer.add(item.name.replace(/[\\/]/g,'_'),response.body,{level:0,signal,lastModDate:new Date(item.takenAt),onprogress:(progress)=>{onProgress({done:i,total:items.length,name:item.name,fraction:Math.min(1,progress/item.bytes)})}})
+      await writer.add(item.name.replace(/[\\/]/g,'_'),response.body,{level:0,signal,lastModDate:new Date(item.capturedAt || item.captureDate),onprogress:(progress)=>{onProgress({done:i,total:items.length,name:item.name,fraction:Math.min(1,progress/item.bytes)})}})
     }
     const result=await writer.close();onProgress({done:items.length,total:items.length,name:'',fraction:1})
     if(!file&&result instanceof Blob){const url=URL.createObjectURL(result);const a=document.createElement('a');a.href=url;a.download=suggestedName;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)}
