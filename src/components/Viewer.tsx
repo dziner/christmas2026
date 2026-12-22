@@ -12,6 +12,17 @@ const TRACKS=[{id:'none',label:'음악 없음'},{id:'silent-night',label:'고요
 const INTERVALS=[3,5,8,12]
 interface Props {items:Media[]; initialId:string; initialPlaying:boolean; onClose:()=>void; notify:(msg:string)=>void}
 
+function shuffleMedia(items:Media[],first?:Media) {
+  const shuffled=items.filter(item=>item.id!==first?.id)
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1))
+    const item=shuffled[i]
+    shuffled[i]=shuffled[j]
+    shuffled[j]=item
+  }
+  return first?[first,...shuffled]:shuffled
+}
+
 function PhotoSurface({item,zoom,playing,setZoom}:{item:Media;zoom:number;playing:boolean;setZoom:(n:number)=>void}) {
   const ref=useRef<HTMLDivElement>(null)
   const [box,setBox]=useState({width:0,height:0})
@@ -45,8 +56,11 @@ function VideoSurface({item,playing,onEnded,onFallback}:{item:Media;playing:bool
   return <video ref={ref} src={original(item.id)} poster={thumb(item.id,1280)} playsInline controls autoPlay muted={playing} preload="metadata" crossOrigin="anonymous" onEnded={onEnded} onError={fallback} className="max-h-full max-w-full object-contain" />
 }
 
-export function Viewer({items,initialId,initialPlaying,onClose,notify}:Props) {
-  const [index,setIndex]=useState(Math.max(0,items.findIndex(i=>i.id===initialId)))
+export function Viewer({items:sourceItems,initialId,initialPlaying,onClose,notify}:Props) {
+  const [random,setRandom]=useState(true)
+  const [playbackOrder,setPlaybackOrder]=useState<Media[]|null>(()=>initialPlaying?shuffleMedia(sourceItems):null)
+  const items=playbackOrder??sourceItems
+  const [index,setIndex]=useState(()=>initialPlaying?0:Math.max(0,sourceItems.findIndex(i=>i.id===initialId)))
   const [playing,setPlaying]=useState(initialPlaying)
   const [delay,setDelay]=useState(5)
   const [loop,setLoop]=useState(true)
@@ -69,10 +83,26 @@ export function Viewer({items,initialId,initialPlaying,onClose,notify}:Props) {
     if(next<0||next>=items.length){if(loop)change((next+items.length)%items.length);return}
     change(next)
   },[index,items.length,loop,change])
-  const togglePlaying=()=>{
+  const togglePlaying=useCallback(()=>{
     if(items.length<2)return
     if(playing){setPlaying(false);audioRef.current?.pause()}
-    else {setPlaying(true);setZoom(1);if(track!=='none')void audioRef.current?.play().catch(()=>notify('음악 재생을 시작하려면 음악을 다시 선택해 주세요.'))}
+    else {
+      if(!playbackOrder){
+        setPlaybackOrder(random?shuffleMedia(sourceItems,item):sourceItems)
+        if(random)setIndex(0)
+      }
+      setPlaying(true);setZoom(1)
+      if(track!=='none')void audioRef.current?.play().catch(()=>notify('음악 재생을 시작하려면 음악을 다시 선택해 주세요.'))
+    }
+  },[items.length,playing,playbackOrder,random,sourceItems,item,track,notify])
+  const chooseOrder=(useRandom:boolean)=>{
+    if(random===useRandom)return
+    setRandom(useRandom)
+    if(playbackOrder){
+      const order=useRandom?shuffleMedia(sourceItems,item):sourceItems
+      setPlaybackOrder(order)
+      setIndex(order.findIndex(entry=>entry.id===item.id))
+    }
   }
   const chooseTrack=(id:string)=>{
     setTrack(id);try{localStorage.setItem('christmas-bgm',id)}catch{/* private browsing */}
@@ -103,9 +133,9 @@ export function Viewer({items,initialId,initialPlaying,onClose,notify}:Props) {
     return()=>{window.clearTimeout(timer);videoTimer.current=null}
   },[effectivePlaying,item,delay,embedded,step])
   useEffect(()=>{
-    function key(e:KeyboardEvent){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement)return;if(e.key==='ArrowRight'){e.preventDefault();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}else if(e.key===' '&&item?.kind==='photo'){e.preventDefault();setPlaying(p=>!p)}else if(e.key==='+'||e.key==='='){setZoom(z=>Math.min(4,z+.5))}else if(e.key==='-'){setZoom(z=>Math.max(1,z-.5))}}
+    function key(e:KeyboardEvent){if(e.target instanceof HTMLInputElement||e.target instanceof HTMLSelectElement||e.target instanceof HTMLTextAreaElement)return;if(e.key==='ArrowRight'){e.preventDefault();step(1)}else if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}else if(e.key===' '&&item?.kind==='photo'){e.preventDefault();togglePlaying()}else if(e.key==='+'||e.key==='='){setZoom(z=>Math.min(4,z+.5))}else if(e.key==='-'){setZoom(z=>Math.max(1,z-.5))}}
     window.addEventListener('keydown',key);return()=>window.removeEventListener('keydown',key)
-  },[step,item?.kind])
+  },[step,item?.kind,togglePlaying])
   useEffect(()=>{const handler=()=>setFullScreen(!!document.fullscreenElement);document.addEventListener('fullscreenchange',handler);return()=>document.removeEventListener('fullscreenchange',handler)},[])
   useEffect(()=>{const url=new URL(location.href);url.hash=`media=${item.id}`;history.replaceState(null,'',url)},[item.id])
   const close=()=>{audioRef.current?.pause();if(document.fullscreenElement)void document.exitFullscreen().catch(()=>{});onClose()}
@@ -121,7 +151,7 @@ export function Viewer({items,initialId,initialPlaying,onClose,notify}:Props) {
         <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
           <Tip label={playing?'슬라이드쇼 일시정지':'슬라이드쇼 시작'}><Button variant="inverse" size="icon" aria-label={playing?'슬라이드쇼 일시정지':'슬라이드쇼 시작'} onClick={togglePlaying} disabled={items.length<2}>{playing?<Pause fill="currentColor"/>:<Play fill="currentColor"/>}</Button></Tip>
           <Menu><MenuTrigger asChild><Button variant="inverse" size="icon" aria-label="배경음악 선택" className={track!=='none'?'text-[#a9d4b5]':''}>{track==='none'?<Music2/>:<Volume2/>}</Button></MenuTrigger><MenuContent className="min-w-[245px]"><div className="px-3 py-2 text-xs font-semibold text-muted-foreground">배경음악</div>{TRACKS.map(t=><MenuItem key={t.id} onSelect={()=>chooseTrack(t.id)}><span className="w-4">{track===t.id?<Check size={16}/>:null}</span>{t.label}</MenuItem>)}<MenuSeparator/><div className="flex items-center gap-3 px-3 py-2"><VolumeX size={16}/><input aria-label="배경음악 음량" type="range" min="0" max="1" step="0.05" value={volume} onChange={e=>setVolume(Number(e.target.value))} onPointerDown={e=>e.stopPropagation()} className="min-w-0 flex-1 accent-primary"/><Volume2 size={17}/></div></MenuContent></Menu>
-          <Menu><MenuTrigger asChild><Button variant="inverse" size="icon" aria-label="슬라이드쇼 설정"><Settings2/></Button></MenuTrigger><MenuContent><div className="px-3 py-2 text-xs font-semibold text-muted-foreground">사진 전환 시간</div>{INTERVALS.map(n=><MenuItem key={n} onSelect={()=>setDelay(n)}><span className="w-4">{delay===n?<Check size={16}/>:null}</span>{n}초</MenuItem>)}<MenuSeparator/><MenuItem onSelect={()=>setLoop(x=>!x)}><Repeat/>반복 재생 {loop?<Check className="ml-auto"/>:null}</MenuItem></MenuContent></Menu>
+          <Menu><MenuTrigger asChild><Button variant="inverse" size="icon" aria-label="슬라이드쇼 설정"><Settings2/></Button></MenuTrigger><MenuContent><div className="px-3 py-2 text-xs font-semibold text-muted-foreground">재생 순서</div><MenuItem role="menuitemradio" aria-checked={random} onSelect={()=>chooseOrder(true)}><span className="w-4">{random?<Check size={16}/>:null}</span>랜덤 재생</MenuItem><MenuItem role="menuitemradio" aria-checked={!random} onSelect={()=>chooseOrder(false)}><span className="w-4">{!random?<Check size={16}/>:null}</span>순서대로 재생</MenuItem><MenuSeparator/><div className="px-3 py-2 text-xs font-semibold text-muted-foreground">사진 전환 시간</div>{INTERVALS.map(n=><MenuItem key={n} onSelect={()=>setDelay(n)}><span className="w-4">{delay===n?<Check size={16}/>:null}</span>{n}초</MenuItem>)}<MenuSeparator/><MenuItem onSelect={()=>setLoop(x=>!x)}><Repeat/>반복 재생 {loop?<Check className="ml-auto"/>:null}</MenuItem></MenuContent></Menu>
           <div className="mx-1 hidden h-6 w-px bg-white/10 md:block"/>
           <Tip label="원본 다운로드"><Button variant="inverse" size="icon" aria-label="원본 다운로드" onClick={()=>downloadOne(item)}><Download/></Button></Tip>
           <Tip label="링크 복사"><Button variant="inverse" size="icon" aria-label="링크 복사" className="hidden md:inline-flex" onClick={copy}><Copy/></Button></Tip>
